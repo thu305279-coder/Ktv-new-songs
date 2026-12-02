@@ -1,11 +1,57 @@
-[
-  {
-    "id": "mm_001",
-    "title": "အချစ်ပွဲ",
-    "artist": "Pone Yape Ft. NJ",
-    "lang": "myanmar",
-    "file": "Pone_Yape_-_အချစ်ပွဲ_Ft._NJ.mp4",
-    "thumbnail": "",
-    "download_url": "https://github.com/thu305279-coder/new-songs.json/releases/download/v1.0/song1.mp4"
-  }
-]
+
+import json
+import os
+import re
+import urllib.parse
+
+SONGS_DIR = r"D:\New_Songs_To_Upload"   # သင့် .mp4 သီချင်းဖိုင်တွေ ထားတဲ့ folder
+DEFAULT_LANG = "myanmar"
+RELEASE_BASE_URL = "https://github.com/thu305279-coder/Ktv-new-songs/releases/download/v1.0"
+OUT_JSON = os.path.join(os.path.dirname(os.path.abspath(__file__)), "new-songs.json")
+
+
+def parse_title_artist(filename: str):
+    stem = os.path.splitext(filename)[0].replace("_", " ").strip()
+    stem = re.sub(r"\s+", " ", stem)
+    parts = re.split(r"\s+[-–]\s+", stem, maxsplit=1)
+    if len(parts) == 2:
+        return parts[0].strip(), parts[1].strip()
+    return stem, ""
+
+
+def build_new_songs_json():
+    if not os.path.isdir(SONGS_DIR):
+        raise FileNotFoundError(f"Folder မတွေ့ပါ: {SONGS_DIR}")
+
+    items = []
+    idx = 1
+
+    for fname in sorted(os.listdir(SONGS_DIR)):
+        fpath = os.path.join(SONGS_DIR, fname)
+        if not os.path.isfile(fpath) or not fname.lower().endswith(".mp4"):
+            continue
+
+        title, artist = parse_title_artist(fname)
+        encoded_name = urllib.parse.quote(fname)
+        download_url = f"{RELEASE_BASE_URL}/{encoded_name}"
+
+        items.append({
+            "id": f"mm_{idx:03d}",
+            "title": title,
+            "artist": artist,
+            "lang": DEFAULT_LANG,
+            "file": fname,
+            "thumbnail": "",
+            "download_url": download_url
+        })
+        idx += 1
+
+    with open(OUT_JSON, "w", encoding="utf-8") as f:
+        json.dump(items, f, ensure_ascii=False, indent=2)
+
+    print(f"Total songs: {len(items)}")
+    print(f"Saved JSON to: {OUT_JSON}")
+
+
+if __name__ == "__main__":
+    build_new_songs_json()
